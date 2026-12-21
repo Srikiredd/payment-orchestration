@@ -1,0 +1,139 @@
+openapi: 3.0.3
+info:
+  title: PayFlow Payment Orchestration API
+  version: 1.0.0
+  description: Assessment simulator. All /api/v1 endpoints require X-API-Key.
+servers:
+  - url: http://localhost:8080
+components:
+  securitySchemes:
+    ApiKey: {type: apiKey, in: header, name: X-API-Key}
+  schemas:
+    PaymentRequest:
+      type: object
+      required: [merchantId, merchantOrderId, amountPaise, currency, paymentMethod]
+      properties:
+        merchantId: {type: string}
+        merchantOrderId: {type: string}
+        amountPaise: {type: integer, format: int64, minimum: 1}
+        currency: {type: string, example: INR}
+        paymentMethod: {type: string, example: CARD}
+        preferredGateway: {type: string}
+security: [{ApiKey: []}]
+paths:
+  /api/v1/payments:
+    post:
+      summary: Create or retrieve idempotent payment
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentRequest'}
+      responses:
+        '201': {description: Payment created}
+        '409': {description: Duplicate in-progress key or request mismatch}
+    get:
+      summary: Find payment by merchant order id
+      parameters:
+        - in: query
+          name: merchant_order_id
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Matching payments}
+  /api/v1/payments/{id}:
+    get:
+      summary: Get payment
+      parameters: [{in: path, name: id, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: Payment}}
+  /api/v1/payments/{id}/capture:
+    post:
+      summary: Capture authorised payment
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Capture result}}
+  /api/v1/payments/{id}/void:
+    post:
+      summary: Void authorised payment
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Void result}}
+  /api/v1/payments/{id}/refund:
+    post:
+      summary: Create refund request
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string}}
+        - {in: query, name: amountPaise, required: true, schema: {type: integer}}
+      responses: {'200': {description: Refund request}}
+  /api/v1/payments/{id}/refunds:
+    get:
+      summary: List refunds
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Refund list}}
+  /api/v1/payments/{id}/timeline:
+    get:
+      summary: Get audit timeline
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Timeline}}
+  /api/v1/webhooks/{gateway}:
+    post:
+      summary: Receive signed gateway event
+      parameters: [{in: path, name: gateway, required: true, schema: {type: string}}]
+      responses: {'202': {description: Queued}, '401': {description: Signature invalid}}
+  /api/v1/gateways:
+    get:
+      summary: List gateway configuration
+      responses: {'200': {description: Gateways}}
+  /api/v1/gateways/{name}/health:
+    get:
+      summary: Gateway health
+      parameters: [{in: path, name: name, required: true, schema: {type: string}}]
+      responses: {'200': {description: Health}}
+  /api/v1/gateways/{name}/metrics:
+    get:
+      summary: Gateway metrics
+      parameters: [{in: path, name: name, required: true, schema: {type: string}}]
+      responses: {'200': {description: Metrics}}
+  /api/v1/gateways/{name}/config:
+    put:
+      summary: Update gateway enablement
+      parameters: [{in: path, name: name, required: true, schema: {type: string}}]
+      responses: {'200': {description: Updated}}
+  /api/v1/routing/config:
+    get:
+      summary: Get routing weights
+      responses: {'200': {description: Weights}}
+    put:
+      summary: Update routing weights
+      responses: {'200': {description: Updated weights}}
+  /api/v1/reconciliation/trigger:
+    post:
+      summary: Trigger reconciliation placeholder
+      responses: {'200': {description: Trigger acknowledgement}}
+  /api/v1/analytics/success-rate:
+    get:
+      summary: Gateway success-rate analytics
+      responses: {'200': {description: Analytics}}
+  /api/v1/analytics/volume:
+    get:
+      summary: Transaction volume
+      responses: {'200': {description: Volume}}
+  /api/v1/analytics/transactions:
+    get:
+      summary: Transaction state counts
+      responses: {'200': {description: Analytics}}
+  /api/v1/analytics/failures:
+    get:
+      summary: Failure analytics
+      responses: {'200': {description: Analytics}}
+  /api/v1/gateways/health:
+    get:
+      summary: All gateway breaker states
+      responses: {'200': {description: Health states}}
+  /api/v1/health:
+    get:
+      summary: Application health
+      responses: {'200': {description: Health}}

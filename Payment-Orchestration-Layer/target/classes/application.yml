@@ -1,0 +1,26 @@
+server:
+  port: 8080
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/payflow}
+    username: ${DB_USER:payflow}
+    password: ${DB_PASSWORD:payflow}
+    hikari:
+      maximum-pool-size: 20
+      connection-timeout: 1500
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+app:
+  api-key: ${APP_API_KEY:local-dev-key-change-me}
+  webhook-secrets:
+    razorpay: ${RAZORPAY_WEBHOOK_SECRET:rzp-local-secret}
+    stripe: ${STRIPE_WEBHOOK_SECRET:stripe-local-secret}
+    payu: ${PAYU_WEBHOOK_SECRET:payu-local-secret}
+    upi: ${UPI_WEBHOOK_SECRET:upi-local-secret}
